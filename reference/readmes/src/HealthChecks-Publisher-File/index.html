@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DotNetDiag.HealthChecks.Publisher.File | DotNetDiag HealthChecks</title>
+    <meta name="description" content="Documentation, reference material, and changelog for the actively maintained DotNetDiag HealthChecks fork." />
+    <link rel="stylesheet" href="/assets/css/site.css" />
+</head>
+<body>
+    <header class="site-header">
+    <div class="container site-header-inner">
+        <a class="site-brand" href="/">DotNetDiag HealthChecks</a>
+        <nav class="site-nav">
+            <a href="/guides/">Guides</a>
+            <a href="/reference/">Reference Manual</a>
+            <a href="/news/">News</a>
+            <a href="/about/">About</a>
+            <a href="https://github.com/DotNetDiag/HealthChecks">Source</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container site-main">
+    
+
+    <div class="page-content">
+        <blockquote>
+<p>Package reference page maintained from the source documentation in <a href="https://github.com/DotNetDiag/HealthChecks/tree/master/src/HealthChecks.Publisher.File">src/HealthChecks.Publisher.File</a>.</p>
+</blockquote>
+<h1 id="dotnetdiag.healthchecks.publisher.file">DotNetDiag.HealthChecks.Publisher.File</h1>
+<p>Publish health check status to a local file from a .NET Worker or any Generic Host. Kubernetes <code>exec</code> probes can check that the file exists and was updated recently.</p>
+<pre><code class="language-shell">dotnet add package DotNetDiag.HealthChecks.Publisher.File
+</code></pre>
+<h2 id="register-a-publisher">Register a publisher</h2>
+<pre><code class="language-csharp">using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
+
+var builder = Host.CreateApplicationBuilder(args);
+builder.Services.Configure&lt;HealthCheckPublisherOptions&gt;(options =&gt;
+{
+    options.Delay = TimeSpan.FromSeconds(2);
+    options.Period = TimeSpan.FromSeconds(15);
+    options.Timeout = TimeSpan.FromSeconds(5);
+});
+
+builder.Services.AddHealthChecks()
+    .AddCheck&lt;WorkerLoopHealthCheck&gt;(&quot;worker-loop&quot;)
+    .AddFilePublisher(options =&gt;
+    {
+        options.FilePath = &quot;/tmp/worker-live&quot;;
+        options.HealthCheckNames.Add(&quot;worker-loop&quot;);
+    });
+
+await builder.Build().RunAsync();
+</code></pre>
+<p><code>WorkerLoopHealthCheck</code> is an application check that observes progress of the worker loop. <code>FilePath</code> defaults to <code>healthcheck</code> in the system temporary directory. Configure a path in a writable directory local to the container and give each publisher its own file.</p>
+<p>The publisher replaces the file with UTF-8 JSON when the status is <code>Healthy</code>. A <code>Degraded</code> or <code>Unhealthy</code> status removes the file. The JSON contains the evaluated status and the check names and statuses.</p>
+<pre><code class="language-json">{&quot;status&quot;:&quot;Healthy&quot;,&quot;checks&quot;:{&quot;worker-loop&quot;:&quot;Healthy&quot;}}
+</code></pre>
+<p>Leave <code>HealthCheckNames</code> empty to use the aggregate status of each nonempty report. This is suitable when the host publishes a single check group. For a named selection, the publisher evaluates only the selected checks, and all of them must be present in the same report. Give those checks the same publishing schedule and include them in the host-wide <code>HealthCheckPublisherOptions.Predicate</code> if you configure one. An empty or incomplete report leaves the file to expire.</p>
+<p>For separate liveness and readiness signals, register two publishers with different paths and check names. Use liveness for problems a container restart can resolve and readiness for conditions such as unavailable external dependencies.</p>
+<h2 id="kubernetes-exec-probe">Kubernetes exec probe</h2>
+<p>This example allows up to 60 seconds between successful file updates with a 15-second publisher period. It uses the container's <code>sh</code>, <code>stat</code> and <code>date</code> commands. Use a <code>startupProbe</code> if the worker needs longer to initialize. The file should reside on storage with the container's lifetime so it starts absent on a container restart.</p>
+<pre><code class="language-yaml">livenessProbe:
+  exec:
+    command:
+      - sh
+      - -ec
+      - |
+        file=/tmp/worker-live
+        test -f &quot;$file&quot;
+        modified=$(stat -c %Y &quot;$file&quot;)
+        now=$(date +%s)
+        test &quot;$now&quot; -ge &quot;$modified&quot;
+        test &quot;$((now - modified))&quot; -le 60
+  initialDelaySeconds: 10
+  periodSeconds: 15
+  timeoutSeconds: 2
+  failureThreshold: 3
+</code></pre>
+
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="container site-footer-inner">
+        <p>Documentation, reference material, and changelog for the actively maintained DotNetDiag HealthChecks fork.</p>
+        <p>Maintained by DotNetDiag Maintainers / Project documentation</p>
+    </div>
+</footer>
+</body>
+</html>

@@ -215,6 +215,9 @@ webapp-deploy-7686b8c794-kzjrx   0/1   Running   1     27m
 <p>The pods are alive but one of their dependencies isn't.</p>
 <p>In a real scenario, maybe one, maybe some, but not all the pods will be non ready, and that pods will get out of traffic, but as we are using the same images and dependencies on this deployment all pods are expelled from service.</p>
 <p>This has been a little introduction to how can you use Health Checks and benefit from it when you are running containers within an orchestrator.</p>
+<h2 id="worker-containers">Worker containers</h2>
+<p>A worker without an HTTP endpoint can publish its health status to a local file. The file publisher package documents Generic Host registration and an <code>exec</code> probe that checks the file's age.
+<a href="../src/HealthChecks.Publisher.File/README.md">File publisher examples</a></p>
 
     </div>
 </main>
