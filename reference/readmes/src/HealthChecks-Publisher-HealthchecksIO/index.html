@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DotNetDiag.HealthChecks.Publisher.HealthchecksIO | DotNetDiag HealthChecks</title>
+    <meta name="description" content="Documentation, reference material, and changelog for the actively maintained DotNetDiag HealthChecks fork." />
+    <link rel="stylesheet" href="/assets/css/site.css" />
+</head>
+<body>
+    <header class="site-header">
+    <div class="container site-header-inner">
+        <a class="site-brand" href="/">DotNetDiag HealthChecks</a>
+        <nav class="site-nav">
+            <a href="/guides/">Guides</a>
+            <a href="/reference/">Reference Manual</a>
+            <a href="/news/">News</a>
+            <a href="/about/">About</a>
+            <a href="https://github.com/DotNetDiag/HealthChecks">Source</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container site-main">
+    
+
+    <div class="page-content">
+        <blockquote>
+<p>Package reference page maintained from the source documentation in <a href="https://github.com/DotNetDiag/HealthChecks/tree/master/src/HealthChecks.Publisher.HealthchecksIO">src/HealthChecks.Publisher.HealthchecksIO</a>.</p>
+</blockquote>
+<h1 id="dotnetdiag.healthchecks.publisher.healthchecksio">DotNetDiag.HealthChecks.Publisher.HealthchecksIO</h1>
+<p>Send periodic ASP.NET Core health reports to <a href="https://healthchecks.io/">Healthchecks.io</a> or a <a href="https://healthchecks.io/docs/self_hosted/">self-hosted Healthchecks instance</a>. The destination can alert when a report signals failure or when heartbeats stop arriving.</p>
+<h2 id="get-started">Get started</h2>
+<p>Create a Check in Healthchecks and copy its success Ping URL into your application's secret configuration as <code>HealthchecksIo__PingUrl</code>. Set the Check's period to match your publishing cadence and give it a grace time that accommodates expected startup and network delays. For a one-minute publish period, start with a two-minute grace time.</p>
+<pre><code class="language-shell">dotnet add package DotNetDiag.HealthChecks.Publisher.HealthchecksIO
+</code></pre>
+<p>Register the publisher alongside the health checks you want to report.</p>
+<pre><code class="language-csharp">using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+var builder = WebApplication.CreateBuilder(args);
+var pingUrl = new Uri(builder.Configuration[&quot;HealthchecksIo:PingUrl&quot;]
+    ?? throw new InvalidOperationException(&quot;Configure the Healthchecks.io Ping URL.&quot;));
+
+builder.Services.Configure&lt;HealthCheckPublisherOptions&gt;(options =&gt;
+{
+    options.Period = TimeSpan.FromMinutes(1);
+});
+
+builder.Services.AddHealthChecks()
+    .AddCheck(&quot;worker&quot;, () =&gt; HealthCheckResult.Healthy())
+    .AddHealthchecksIoPublisher(pingUrl, options =&gt;
+    {
+        options.Name = &quot;worker&quot;;
+        options.HealthCheckNames.Add(&quot;worker&quot;);
+    });
+
+var app = builder.Build();
+app.Run();
+</code></pre>
+<p>Replace the sample check with your worker's actual health check. A Worker Service can make the same registration on its existing host created with <code>Host.CreateApplicationBuilder(args)</code>. The framework publishes reports on its schedule, including when the host has no HTTP health endpoint.</p>
+<h2 id="choose-what-to-publish">Choose what to publish</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Name</code></td>
+<td>Non-secret label included in delivery warnings. Defaults to <code>Healthchecks.io</code>.</td>
+</tr>
+<tr>
+<td><code>HealthCheckNames</code></td>
+<td>Uses the aggregate status when empty. Otherwise uses the worst status of the named checks, with case-insensitive matching.</td>
+</tr>
+<tr>
+<td><code>TreatDegradedAsFailure</code></td>
+<td>Defaults to <code>true</code>. Set to <code>false</code> to send a success ping for <code>Degraded</code>. <code>Unhealthy</code> always sends a failure ping.</td>
+</tr>
+</tbody>
+</table>
+<p>Empty reports and reports missing a selected check skip that destination for the current cycle. Use the aggregate status when the host publishes a single group of checks. When checks have different schedules, select checks with the same schedule for each destination so that they appear in the same report. Include every selected check in the host's <code>HealthCheckPublisherOptions.Predicate</code> if you configure it. Call <code>AddHealthchecksIoPublisher</code> once per destination. Use a distinct Ping URL for each instance that needs its own missing-heartbeat alert.</p>
+<p>Healthy reports send a bodyless <code>POST</code> to the configured Ping URL. Failing reports append <code>/fail</code> to its path and preserve its query string. Both UUID and project-key/slug Ping URLs work. The publisher requires a successful HTTP status and an <code>OK</code> response body. It uses a five-second HTTP timeout and logs a warning when the service does not acknowledge a ping. The next publishing cycle evaluates a fresh report. For the hosted service, keep the total across all senders at five or fewer pings per minute per Check. <a href="https://healthchecks.io/docs/http_api/">Pinging API</a></p>
+<p>Use HTTPS and keep the full Ping URL in secret configuration. The publisher disables the HTTP client's default factory logging and redirects. Redact Ping URLs in any additional HTTP tracing and proxy logs. The publisher sends only the signal, without the health report descriptions, exceptions, or data.</p>
+<p>For a scheduled job that needs start times and execution duration, send its signals where the job starts and finishes. <a href="https://healthchecks.io/docs/monitoring_cron_jobs/">Monitoring cron jobs</a> · <a href="https://healthchecks.io/docs/measuring_script_run_time/">Measuring script run time</a></p>
+
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="container site-footer-inner">
+        <p>Documentation, reference material, and changelog for the actively maintained DotNetDiag HealthChecks fork.</p>
+        <p>Maintained by DotNetDiag Maintainers / Project documentation</p>
+    </div>
+</footer>
+</body>
+</html>
