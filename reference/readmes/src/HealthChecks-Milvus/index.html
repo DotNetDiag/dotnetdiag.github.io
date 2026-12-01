@@ -30,7 +30,7 @@
 </blockquote>
 <h1 id="milvus-health-check">Milvus Health Check</h1>
 <p>This health check verifies the ability to communicate with a <a href="https://milvus.io/">Milvus</a> service by using <code>Milvus.Client</code>.</p>
-<p>This package is published as prerelease while <code>Milvus.Client</code> is prerelease-only.</p>
+<p>This package uses <code>Milvus.Client</code> 3.0.1 on every supported .NET target. The health probe uses the legacy <code>MilvusClient.HealthAsync</code> API. The integration tests exercise this probe against Milvus server versions 2.4.13, 2.6.2, and 3.0.1.</p>
 <h2 id="builder-extension">Builder Extension</h2>
 <p>Register a <code>MilvusClient</code> in the service container or provide one with <code>clientFactory</code>.</p>
 <pre><code class="language-csharp">using Milvus.Client;
