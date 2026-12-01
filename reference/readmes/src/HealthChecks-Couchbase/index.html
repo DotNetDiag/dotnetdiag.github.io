@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DotNetDiag.HealthChecks.Couchbase | DotNetDiag HealthChecks</title>
+    <meta name="description" content="Documentation, reference material, and changelog for the actively maintained DotNetDiag HealthChecks fork." />
+    <link rel="stylesheet" href="/assets/css/site.css" />
+</head>
+<body>
+    <header class="site-header">
+    <div class="container site-header-inner">
+        <a class="site-brand" href="/">DotNetDiag HealthChecks</a>
+        <nav class="site-nav">
+            <a href="/guides/">Guides</a>
+            <a href="/reference/">Reference Manual</a>
+            <a href="/news/">News</a>
+            <a href="/about/">About</a>
+            <a href="https://github.com/DotNetDiag/HealthChecks">Source</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container site-main">
+    
+
+    <div class="page-content">
+        <blockquote>
+<p>Package reference page maintained from the source documentation in <a href="https://github.com/DotNetDiag/HealthChecks/tree/master/src/HealthChecks.Couchbase">src/HealthChecks.Couchbase</a>.</p>
+</blockquote>
+<h1 id="dotnetdiag.healthchecks.couchbase">DotNetDiag.HealthChecks.Couchbase</h1>
+<p>Check Couchbase availability using the official .NET SDK. The check sends an SDK ping and requires at least one successful response for each selected service. The default service is Key/Value.</p>
+<pre><code class="language-shell">dotnet add package DotNetDiag.HealthChecks.Couchbase
+</code></pre>
+<p>Register an existing, application-owned <code>Couchbase.ICluster</code> in DI. The check uses the same cluster and leaves its lifetime to the application.</p>
+<pre><code class="language-csharp">using Couchbase;
+using Microsoft.Extensions.DependencyInjection;
+
+builder.Services.AddHealthChecks()
+    .AddCouchbase(timeout: TimeSpan.FromSeconds(5));
+</code></pre>
+<p>To select a cluster registered under another service and open a specific bucket, use factories. For example, this check requires the Key/Value and Query services.</p>
+<pre><code class="language-csharp">using Couchbase;
+using HealthChecks.Couchbase;
+using Microsoft.Extensions.DependencyInjection;
+
+builder.Services.AddHealthChecks()
+    .AddCouchbase(
+        clusterFactory: services =&gt; services.GetRequiredKeyedService&lt;ICluster&gt;(&quot;orders&quot;),
+        optionsFactory: _ =&gt; new CouchbaseHealthCheckOptions
+        {
+            BucketName = &quot;orders&quot;,
+            ServiceTypes = { ServiceType.Query }
+        },
+        name: &quot;orders-couchbase&quot;,
+        tags: [&quot;ready&quot;],
+        timeout: TimeSpan.FromSeconds(5));
+</code></pre>
+<p><code>ServiceTypes</code> is initialized with <code>ServiceType.KeyValue</code>. Clear it before adding service types if the check should omit Key/Value. A missing bucket or a selected service without a successful response reports the configured failure status. Use a bucket that the application's Couchbase identity can access.</p>
+<p>The package uses the SDK diagnostics report and covers the active probe behavior discussed in <a href="https://github.com/Xabaril/AspNetCore.Diagnostics.HealthChecks/issues/2486">the Couchbase proposal</a>. The <a href="https://github.com/couchbaselabs/couchbase-aspire/tree/main/src/Couchbase.HealthChecks">Couchbase Aspire checks</a> provided a reference for the SDK's cluster and bucket probe modes.</p>
+
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="container site-footer-inner">
+        <p>Documentation, reference material, and changelog for the actively maintained DotNetDiag HealthChecks fork.</p>
+        <p>Maintained by DotNetDiag Maintainers / Project documentation</p>
+    </div>
+</footer>
+</body>
+</html>

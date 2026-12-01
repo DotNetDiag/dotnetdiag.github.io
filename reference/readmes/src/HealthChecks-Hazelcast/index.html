@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hazelcast | DotNetDiag HealthChecks</title>
+    <meta name="description" content="Documentation, reference material, and changelog for the actively maintained DotNetDiag HealthChecks fork." />
+    <link rel="stylesheet" href="/assets/css/site.css" />
+</head>
+<body>
+    <header class="site-header">
+    <div class="container site-header-inner">
+        <a class="site-brand" href="/">DotNetDiag HealthChecks</a>
+        <nav class="site-nav">
+            <a href="/guides/">Guides</a>
+            <a href="/reference/">Reference Manual</a>
+            <a href="/news/">News</a>
+            <a href="/about/">About</a>
+            <a href="https://github.com/DotNetDiag/HealthChecks">Source</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container site-main">
+    
+
+    <div class="page-content">
+        <blockquote>
+<p>Package reference page maintained from the source documentation in <a href="https://github.com/DotNetDiag/HealthChecks/tree/master/src/HealthChecks.Hazelcast">src/HealthChecks.Hazelcast</a>.</p>
+</blockquote>
+<h1 id="hazelcast">Hazelcast</h1>
+<p>Install the package with the .NET CLI.</p>
+<pre><code class="language-shell">dotnet add package DotNetDiag.HealthChecks.Hazelcast
+</code></pre>
+<p>Register the health check alongside your application's long-lived <code>IHazelcastClient</code>.</p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddHazelcast(name: &quot;hazelcast&quot;, tags: [&quot;ready&quot;]);
+</code></pre>
+<p>By default, a check is healthy when the Hazelcast SDK reports that the client is both
+active and connected. The check reads the SDK's connection state. A client that has
+entered a disconnected or reconnecting state produces the configured failure status.
+The health check borrows the client, and the application's registration controls its
+lifetime and reconnection policy.</p>
+<p>To add a cluster round trip, enable <code>CheckDistributedObjects</code>. This reads metadata
+for the cluster's distributed objects, so its cost depends on the number of objects.
+Grant the client permission to list that metadata. The configured timeout bounds
+the probe's wait. The Hazelcast SDK manages an outstanding metadata request under
+its own invocation policy.</p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddHazelcast(
+        clientFactory: services =&gt; services.GetRequiredKeyedService&lt;IHazelcastClient&gt;(&quot;cache&quot;),
+        optionsFactory: _ =&gt; new HazelcastHealthCheckOptions { CheckDistributedObjects = true },
+        name: &quot;hazelcast-cache&quot;,
+        timeout: TimeSpan.FromSeconds(3),
+        tags: [&quot;ready&quot;]);
+</code></pre>
+
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="container site-footer-inner">
+        <p>Documentation, reference material, and changelog for the actively maintained DotNetDiag HealthChecks fork.</p>
+        <p>Maintained by DotNetDiag Maintainers / Project documentation</p>
+    </div>
+</footer>
+</body>
+</html>
