@@ -39,6 +39,24 @@
     topic: &quot;healthchecks&quot;);
 </code></pre>
 <p>Grant the producer permission to write to the health check topic.</p>
+<p>Give each check a unique name when monitoring multiple clusters or topics. Each registration
+reuses its producer across runs. Use the options factory overload to read configuration from
+dependency injection:</p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddKafka(services =&gt;
+    {
+        var configuration = services.GetRequiredService&lt;IConfiguration&gt;();
+        return new KafkaHealthCheckOptions
+        {
+            Configuration = new ProducerConfig { BootstrapServers = configuration[&quot;Kafka:Orders:BootstrapServers&quot;] },
+            Topic = &quot;orders-healthchecks&quot;
+        };
+    }, name: &quot;kafka-orders&quot;)
+    .AddKafka(
+        new ProducerConfig { BootstrapServers = builder.Configuration[&quot;Kafka:Events:BootstrapServers&quot;] },
+        topic: &quot;events-healthchecks&quot;,
+        name: &quot;kafka-events&quot;);
+</code></pre>
 <p><a href="https://github.com/DotNetDiag/HealthChecks/tree/master/src/HealthChecks.Kafka">Source and API</a></p>
 
     </div>

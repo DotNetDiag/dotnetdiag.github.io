@@ -38,6 +38,14 @@
     .AddRedis(builder.Configuration.GetConnectionString(&quot;Redis&quot;)!);
 </code></pre>
 <p>The overloads also accept an existing <code>IConnectionMultiplexer</code> or a factory. In an async factory, return a shared multiplexer and honor cancellation during setup.</p>
+<h3 id="redis-sentinel">Redis Sentinel</h3>
+<p>List the Sentinel endpoints and set <code>serviceName</code> to the monitored Redis service.</p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddRedis(&quot;sentinel-1:26379,sentinel-2:26379,sentinel-3:26379,serviceName=mymaster&quot;,
+        timeout: TimeSpan.FromSeconds(5));
+</code></pre>
+<p>StackExchange.Redis discovers the primary and tracks promotions. The health check pings the current primary. It can report a failure while no primary is reachable and recover after promotion, even if a Redis replica stays offline.</p>
+<p>To reuse your application's connection, supply the managed data multiplexer from <code>ConnectionMultiplexer.Connect</code> with these options or from <code>GetSentinelMasterConnection</code>.</p>
 <p><a href="https://github.com/DotNetDiag/HealthChecks/tree/master/src/HealthChecks.Redis">Source and API</a></p>
 
     </div>
